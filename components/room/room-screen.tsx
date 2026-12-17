@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { GameScreen } from "@/components/game/game-screen";
 import { Badge } from "@/components/ui/badge";
@@ -19,8 +19,12 @@ export function RoomScreen({ code }: { code: string }) {
   const view = useRoom(code);
   const { reload } = view;
 
+  // One action at a time: a double tap would otherwise send a second, now-invalid action and toast its error.
+  const inFlight = useRef(false);
   const act = useCallback(
     async (action: Action) => {
+      if (inFlight.current) return false;
+      inFlight.current = true;
       try {
         await api(`/api/rooms/${code}/action`, action);
         await reload();
@@ -28,6 +32,8 @@ export function RoomScreen({ code }: { code: string }) {
       } catch (e) {
         toast.error((e as Error).message);
         return false;
+      } finally {
+        inFlight.current = false;
       }
     },
     [code, reload],
