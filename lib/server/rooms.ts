@@ -82,7 +82,7 @@ export type RoomRow = {
   state: PublicState | null;
 };
 
-export type PlayerRow = { user_id: string; nickname: string; joined_at: string };
+export type PlayerRow = { user_id: string; nickname: string; joined_at: string; is_bot: boolean };
 
 export async function getRoom(code: string): Promise<RoomRow> {
   const { data, error } = await admin()
@@ -98,7 +98,7 @@ export async function getRoom(code: string): Promise<RoomRow> {
 export async function getPlayers(roomId: string): Promise<PlayerRow[]> {
   const { data, error } = await admin()
     .from("room_players")
-    .select("user_id, nickname, joined_at")
+    .select("user_id, nickname, joined_at, is_bot")
     .eq("room_id", roomId)
     .order("joined_at");
   if (error) throw error;
@@ -160,9 +160,10 @@ export async function mutateGame(
     if (room.status === "lobby") throw new HttpError(409, "아직 시작하지 않은 방입니다.");
     const state = await loadGame(room);
     const ctx = newCtx();
+    // Computer players have no browser and no heartbeat; they are never "disconnected".
     const disconnected = await disconnectedPlayers(
       room.id,
-      state.players.map((p) => p.id),
+      state.players.filter((p) => !p.bot).map((p) => p.id),
       ctx.now,
     );
     const next = fn(state, ctx, disconnected, room);
@@ -180,6 +181,35 @@ export async function mutateGame(
 
 export async function requireMember(roomId: string, userId: string) {
   const players = await getPlayers(roomId);
-  if (!players.some((p) => p.user_id === userId)) throw new HttpError(403, "이 방의 참여자가 아닙니다.");
+  if (!players.some((p) => p.user_id === userId && !p.is_bot)) throw new HttpError(403, "이 방의 참여자가 아닙니다.");
   return players;
+}
+
+/** Bot names, in the order empty seats are filled. */
+export const BOT_NAMES = ["🤖 인턴봇", "🤖 주니어봇", "🤖 시니어봇"] as const;
+
+/**
+ * The auth user behind bot slot `slot` (1–3), created on first use and reused across rooms.
+ * Bots never sign in: the account exists so a bot can hold a seat and a hidden hand like a person.
+ */
+export async function botAccount(slot: number): Promise<string> {
+  const { data, error } = await admin().from("bot_accounts").select("user_id").eq("slot", slot).maybeSingle();
+  if (error) throw error;
+  if (data) return data.user_id as string;
+
+  const { data: created, error: createError } = await admin().auth.admin.createUser({
+    email: `bot-${slot}-${crypto.randomUUID()}@bots.dugongdu.invalid`,
+    email_confirm: true,
+    app_metadata: { bot: true, slot },
+  });
+  if (createError || !created.user) throw createError ?? new Error("bot user not created");
+  const { error: insertError } = await admin()
+    .from("bot_accounts")
+    .upsert({ slot, user_id: created.user.id }, { onConflict: "slot", ignoreDuplicates: true });
+  if (insertError) throw insertError;
+  // Another request may have filled the slot first; use whichever account won and drop ours.
+  const { data: winner, error: readError } = await admin().from("bot_accounts").select("user_id").eq("slot", slot).single();
+  if (readError) throw readError;
+  if (winner.user_id !== created.user.id) await admin().auth.admin.deleteUser(created.user.id);
+  return winner.user_id as string;
 }

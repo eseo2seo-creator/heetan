@@ -1,3 +1,4 @@
+import { runBots } from "@/lib/game/bot";
 import { advanceTime, applyAction } from "@/lib/game/engine";
 import type { Action } from "@/lib/game/types";
 import { getRoom, handle, HttpError, mutateGame, readJson, requireMember, requireUser, touchPresence } from "@/lib/server/rooms";
@@ -15,6 +16,7 @@ export const POST = handle(async (req: Request, ctx: RouteContext<"/api/rooms/[c
     disconnected.delete(userId);
     const res = applyAction(advanceTime(state, disconnected, ctx), userId, body as Action, ctx);
     if (!res.ok) throw new HttpError(400, res.error);
-    return res.state;
+    // Computer players answer right away (e.g. a trade offer); their own turns still wait the think time.
+    return runBots(res.state, ctx);
   });
 });

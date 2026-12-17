@@ -129,10 +129,10 @@ function Lobby({ view }: { view: RoomView }) {
     }
   }
 
-  async function run(path: string, after?: () => void) {
+  async function run(path: string, after?: () => void, body: unknown = {}) {
     setBusy(true);
     try {
-      await api(`/api/rooms/${room.code}/${path}`);
+      await api(`/api/rooms/${room.code}/${path}`, body);
       after?.();
       await view.reload();
     } catch (e) {
@@ -147,7 +147,7 @@ function Lobby({ view }: { view: RoomView }) {
       <header className="flex flex-col gap-1">
         <p className="font-mono text-sm text-primary">$ git checkout -b room/{room.code}</p>
         <h1 className="font-mono text-3xl font-bold">#{room.code}</h1>
-        <p className="text-sm text-muted-foreground">방 코드나 링크를 동료에게 보내세요. 3–4명이 모이면 시작할 수 있습니다.</p>
+        <p className="text-sm text-muted-foreground">방 코드나 링크를 동료에게 보내세요. 3–4명이 모이면 시작할 수 있고, 빈자리는 컴퓨터로 채울 수 있습니다.</p>
       </header>
 
       <Button variant="secondary" onClick={share}>
@@ -168,12 +168,29 @@ function Lobby({ view }: { view: RoomView }) {
                   {p.user_id === view.me && <span className="text-muted-foreground"> (나)</span>}
                 </span>
                 {p.user_id === room.host_id && <Badge variant="outline">방장</Badge>}
+                {p.is_bot && <Badge variant="secondary">컴퓨터</Badge>}
+                {p.is_bot && isHost && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={busy}
+                    aria-label={`${p.nickname} 빼기`}
+                    onClick={() => run("bots", undefined, { remove: p.user_id })}
+                  >
+                    빼기
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
         </CardContent>
       </Card>
 
+      {isHost && count < 4 && (
+        <Button variant="outline" disabled={busy} onClick={() => run("bots")}>
+          🤖 컴퓨터로 빈자리 채우기
+        </Button>
+      )}
       {isHost ? (
         <Button size="lg" disabled={busy || count < 3} onClick={() => run("start")}>
           {count < 3 ? `${3 - count}명 더 모이면 시작할 수 있어요` : "게임 시작"}

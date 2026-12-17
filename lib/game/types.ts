@@ -34,6 +34,8 @@ export type Player = {
   id: PlayerId;
   nickname: string;
   disconnected: boolean;
+  /** Computer player: plays its own turns on the server and is never marked disconnected. */
+  bot?: boolean;
 };
 
 export type TradeOffer = {
