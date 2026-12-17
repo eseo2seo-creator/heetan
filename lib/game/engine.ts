@@ -77,13 +77,13 @@ export function score(state: GameState, playerId: PlayerId): number {
   return points;
 }
 
-export function createGame(players: { id: PlayerId; nickname: string }[], ctx: Ctx): GameState {
+export function createGame(players: { id: PlayerId; nickname: string; bot?: boolean }[], ctx: Ctx): GameState {
   const board = generateBoard(ctx.rng);
   const order = shuffle(players, ctx.rng);
   const s: GameState = {
     board,
     bugTile: board.tiles.find((t) => t.kind === "legacy")!.id,
-    players: order.map((p) => ({ id: p.id, nickname: p.nickname, disconnected: false })),
+    players: order.map((p) => ({ id: p.id, nickname: p.nickname, disconnected: false, ...(p.bot ? { bot: true } : {}) })),
     current: 0,
     phase: { kind: "setup", step: 0, sub: "service", lastService: null },
     turnDeadline: ctx.now + TURN_MS,

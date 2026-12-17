@@ -14,7 +14,7 @@ export type RoomInfo = {
   version: number;
   state: PublicState | null;
 };
-export type RoomPlayer = { user_id: string; nickname: string; joined_at: string };
+export type RoomPlayer = { user_id: string; nickname: string; joined_at: string; is_bot: boolean };
 
 export type RoomView = {
   loading: boolean;
@@ -29,6 +29,8 @@ export type RoomView = {
 };
 
 const TICK_MS = 5000;
+/** During a computer player's turn, tick faster: its moves happen on the server when a tick arrives. */
+const BOT_TURN_TICK_MS = 2000;
 
 export function useRoom(code: string): RoomView {
   const [offset, setOffset] = useState(0);
@@ -54,7 +56,7 @@ export function useRoom(code: string): RoomView {
       return;
     }
     const [{ data: players }, { data: hands }] = await Promise.all([
-      sb.from("room_players").select("user_id, nickname, joined_at").eq("room_id", room.id).order("joined_at"),
+      sb.from("room_players").select("user_id, nickname, joined_at, is_bot").eq("room_id", room.id).order("joined_at"),
       sb.from("room_hands").select("resources").eq("room_id", room.id).eq("user_id", me),
     ]);
     setView((prev) => {
@@ -78,6 +80,8 @@ export function useRoom(code: string): RoomView {
 
   const roomId = view.room?.id;
   const isMember = !!roomId;
+  const state = view.room?.state;
+  const tickMs = state && state.players[state.current]?.bot ? BOT_TURN_TICK_MS : TICK_MS;
 
   // Realtime: any change to this room, its players or my hand triggers a reload.
   useEffect(() => {
@@ -113,7 +117,7 @@ export function useRoom(code: string): RoomView {
       if (!live.current) await reload();
     };
     void tick();
-    const id = setInterval(tick, TICK_MS);
+    const id = setInterval(tick, tickMs);
     const onVisible = () => {
       if (document.visibilityState === "visible") {
         void tick();
@@ -125,7 +129,7 @@ export function useRoom(code: string): RoomView {
       clearInterval(id);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [isMember, code, reload]);
+  }, [isMember, code, reload, tickMs]);
 
   return { ...view, clockOffset: offset, reload };
 }
