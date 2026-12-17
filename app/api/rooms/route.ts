@@ -20,9 +20,16 @@ export const POST = handle(async (req: Request) => {
       if (error.code === "23505") continue; // code collision
       throw error;
     }
-    const { error: joinError } = await admin().from("room_players").insert({ room_id: room.id, user_id: userId, nickname });
-    if (joinError) throw joinError;
-    await touchPresence(room.id, [userId]);
+    try {
+      const { error: joinError } = await admin().from("room_players").insert({ room_id: room.id, user_id: userId, nickname });
+      if (joinError) throw joinError;
+      await touchPresence(room.id, [userId]);
+    } catch (e) {
+      // Don't leave a room nobody can enter. Players and presence cascade with it.
+      const { error: cleanupError } = await admin().from("rooms").delete().eq("id", room.id);
+      if (cleanupError) console.error(cleanupError);
+      throw e;
+    }
     return { code: room.code };
   }
   throw new HttpError(500, "방 코드를 만들지 못했습니다. 다시 시도해 주세요.");
