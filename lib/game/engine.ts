@@ -60,6 +60,10 @@ function isResourceCount(x: unknown): x is ResourceCount {
   return RESOURCES.every((r) => Number.isInteger(rec[r]) && (rec[r] as number) >= 0);
 }
 
+function onlyResources(x: ResourceCount): ResourceCount {
+  return Object.fromEntries(RESOURCES.map((r) => [r, x[r]])) as ResourceCount;
+}
+
 function setupOrder(n: number): number[] {
   const forward = [...Array(n).keys()];
   return [...forward, ...forward.reverse()];
@@ -323,7 +327,8 @@ function apply(s: GameState, who: PlayerId, a: Action, { rng, now }: Ctx) {
       if (!isResourceCount(a.give) || !isResourceCount(a.want)) fail("잘못된 제안입니다.");
       if (handTotal(a.give) === 0 || handTotal(a.want) === 0) fail("주는 자원과 받는 자원을 모두 정해야 합니다.");
       if (!hasAll(s.hands[who], a.give)) fail("가지고 있지 않은 자원입니다.");
-      s.trade = { give: a.give, want: a.want, responses: {} };
+      // Store only the resource counts; the client's object may carry extra keys that would land in public state.
+      s.trade = { give: onlyResources(a.give), want: onlyResources(a.want), responses: {} };
       log(s, now, `🤝 ${nick(s, who)} 교역 제안`);
       return;
     }
