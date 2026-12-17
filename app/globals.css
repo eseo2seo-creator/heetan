@@ -84,14 +84,14 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
+  --background: oklch(0.17 0.012 260);
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
+  --card: oklch(0.21 0.014 260);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
+  --primary: oklch(0.8 0.17 150);
+  --primary-foreground: oklch(0.2 0.04 150);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -101,7 +101,7 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --ring: oklch(0.7 0.15 150);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -115,6 +115,20 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+}
+
+/* DUGONGDU game tokens: players and tiles */
+.dark {
+  --player-1: oklch(0.72 0.17 30);
+  --player-2: oklch(0.75 0.14 240);
+  --player-3: oklch(0.85 0.16 95);
+  --player-4: oklch(0.72 0.18 320);
+  --tile-devroom: oklch(0.45 0.09 250);
+  --tile-datacenter: oklch(0.42 0.05 200);
+  --tile-meetingroom: oklch(0.5 0.08 300);
+  --tile-cafe: oklch(0.48 0.08 60);
+  --tile-qalab: oklch(0.5 0.1 150);
+  --tile-legacy: oklch(0.32 0.01 260);
 }
 
 @layer base {

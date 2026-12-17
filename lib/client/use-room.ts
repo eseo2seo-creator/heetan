@@ -1,0 +1,124 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ResourceCount } from "@/lib/game/types";
+import type { PublicState } from "@/lib/game/view";
+import { api, ensureSession, supabase } from "./session";
+
+export type RoomInfo = {
+  id: string;
+  code: string;
+  host_id: string;
+  status: "lobby" | "playing" | "finished";
+  version: number;
+  state: PublicState | null;
+};
+export type RoomPlayer = { user_id: string; nickname: string; joined_at: string };
+
+export type RoomView = {
+  loading: boolean;
+  me: string | null;
+  /** null when the room does not exist or this browser is not a member (RLS hides it). */
+  room: RoomInfo | null;
+  players: RoomPlayer[];
+  hand: ResourceCount | null;
+  reload: () => Promise<void>;
+};
+
+const TICK_MS = 5000;
+
+export function useRoom(code: string): RoomView {
+  const [view, setView] = useState<Omit<RoomView, "reload">>({
+    loading: true,
+    me: null,
+    room: null,
+    players: [],
+    hand: null,
+  });
+  const live = useRef(false);
+
+  const reload = useCallback(async () => {
+    const me = await ensureSession();
+    const sb = supabase();
+    const { data: room } = await sb
+      .from("rooms")
+      .select("id, code, host_id, status, version, state")
+      .eq("code", code)
+      .maybeSingle<RoomInfo>();
+    if (!room) {
+      setView({ loading: false, me, room: null, players: [], hand: null });
+      return;
+    }
+    const [{ data: players }, { data: hands }] = await Promise.all([
+      sb.from("room_players").select("user_id, nickname, joined_at").eq("room_id", room.id).order("joined_at"),
+      sb.from("room_hands").select("resources").eq("room_id", room.id).eq("user_id", me),
+    ]);
+    setView((prev) => {
+      // Ignore stale reads that arrive after a newer version.
+      if (prev.room && prev.room.id === room.id && prev.room.version > room.version) return prev;
+      return {
+        loading: false,
+        me,
+        room,
+        players: (players ?? []) as RoomPlayer[],
+        hand: (hands?.[0]?.resources as ResourceCount) ?? null,
+      };
+    });
+  }, [code]);
+
+  useEffect(() => {
+    // Initial load; setState happens after the awaited fetch.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void reload();
+  }, [reload]);
+
+  const roomId = view.room?.id;
+  const isMember = !!roomId;
+
+  // Realtime: any change to this room, its players or my hand triggers a reload.
+  useEffect(() => {
+    if (!roomId) return;
+    const sb = supabase();
+    const onChange = () => void reload();
+    const channel = sb
+      .channel(`room:${roomId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "rooms", filter: `id=eq.${roomId}` }, onChange)
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_players", filter: `room_id=eq.${roomId}` }, onChange)
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_hands", filter: `room_id=eq.${roomId}` }, onChange)
+      .subscribe((status) => {
+        live.current = status === "SUBSCRIBED";
+      });
+    return () => {
+      live.current = false;
+      void sb.removeChannel(channel);
+    };
+  }, [roomId, reload]);
+
+  // Heartbeat: keeps my seat "connected" and lets the server apply timeouts.
+  useEffect(() => {
+    if (!isMember) return;
+    const tick = async () => {
+      try {
+        await api(`/api/rooms/${code}/tick`);
+      } catch {
+        // transient; next tick retries
+      }
+      if (!live.current) await reload();
+    };
+    void tick();
+    const id = setInterval(tick, TICK_MS);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        void tick();
+        void reload();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [isMember, code, reload]);
+
+  return { ...view, reload };
+}

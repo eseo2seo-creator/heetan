@@ -1,4 +1,5 @@
 import {
+  ALL_EDGES,
   ALL_VERTICES,
   edgeEndpoints,
   generateBoard,
@@ -430,4 +431,22 @@ export function advanceTime(state: GameState, disconnected: ReadonlySet<PlayerId
     autoFinishTurn(s, ctx);
   }
   return s;
+}
+
+// ---------- legal targets (for highlighting on the board) ----------
+
+const probeCtx: Ctx = { rng: () => 0, now: 0 };
+const accepts = (state: GameState, who: PlayerId, action: Action) => applyAction(state, who, action, probeCtx).ok;
+
+/** Vertices where `who` may place right now. Uses the same rules the server applies. */
+export function legalVertices(state: GameState, who: PlayerId, kind: "service" | "platform"): VertexId[] {
+  const type =
+    kind === "platform" ? "build-platform" : state.phase.kind === "setup" ? "place-setup-service" : "build-service";
+  return ALL_VERTICES.filter((vertex) => accepts(state, who, { type, vertex }));
+}
+
+/** Edges where `who` may place an API connection right now. */
+export function legalEdges(state: GameState, who: PlayerId): EdgeId[] {
+  const type = state.phase.kind === "setup" ? "place-setup-road" : "build-road";
+  return ALL_EDGES.filter((edge) => accepts(state, who, { type, edge }));
 }
