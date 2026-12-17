@@ -43,12 +43,13 @@ export function GameScreen({
   const phase = state.phase;
   const nick = (id: string) => state.players.find((p) => p.id === id)?.nickname ?? "?";
 
-  // Leaving my turn or the main phase cancels any build mode.
+  // Leaving my turn or the main phase cancels any build mode and closes the trade/outsource dialogs.
   const modeKey = `${state.current}:${phase.kind}`;
   const [lastKey, setLastKey] = useState(modeKey);
   if (lastKey !== modeKey) {
     setLastKey(modeKey);
     setMode(null);
+    setDialog(null);
   }
 
   // A view of the game with only my own hand known; enough for placement rules.
