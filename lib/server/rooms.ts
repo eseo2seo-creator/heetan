@@ -142,6 +142,7 @@ export async function commitGame(room: RoomRow, state: GameState) {
   });
   if (error) {
     if (error.message.includes("version_conflict")) throw new HttpError(409, "version_conflict");
+    if (error.message.includes("players_changed")) throw new HttpError(409, "참여자가 바뀌었습니다. 다시 시작해 주세요.");
     throw error;
   }
 }

@@ -30,6 +30,9 @@ export const POST = handle(async (req: Request, ctx: RouteContext<"/api/rooms/[c
   const { error } = await admin().from("room_players").insert({ room_id: room.id, user_id: userId, nickname });
   if (error) {
     if (error.code === "23505") throw new HttpError(409, "이 방에서 이미 쓰는 닉네임입니다.");
+    // A concurrent join or start won the room lock first (see guard_room_join).
+    if (error.message.includes("room_full")) throw new HttpError(409, "방이 가득 찼습니다. (최대 4명)");
+    if (error.message.includes("room_started")) throw new HttpError(409, "이미 시작한 방이라 들어갈 수 없습니다.");
     throw error;
   }
   await touchPresence(room.id, [userId]);
