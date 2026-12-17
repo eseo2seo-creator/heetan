@@ -342,6 +342,20 @@ describe("교역", () => {
     expect(s.trade).toBeNull();
   });
 
+  it("교역 제안에는 자원 수량만 저장된다", () => {
+    let s = midGame();
+    const [a] = s.players.map((p) => p.id);
+    s.hands[a] = hand({ code: 1 });
+    const extra = { secret: "x".repeat(1000) };
+    s = act(s, a, {
+      type: "offer-trade",
+      give: { ...hand({ code: 1 }), ...extra } as ResourceCount,
+      want: { ...hand({ test: 1 }), ...extra } as ResourceCount,
+    });
+    expect(s.trade?.give).toEqual(hand({ code: 1 }));
+    expect(s.trade?.want).toEqual(hand({ test: 1 }));
+  });
+
   it("수락하지 않은 사람과는 교역을 확정할 수 없다", () => {
     let s = midGame();
     const [a, b] = s.players.map((p) => p.id);
