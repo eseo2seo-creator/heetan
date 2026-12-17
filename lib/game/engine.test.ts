@@ -461,3 +461,25 @@ describe("v1.0 릴리즈", () => {
     expect(advanceTime(s, new Set(), { rng: seededRng(3), now: 10_000_000 }).phase.kind).toBe("finished");
   });
 });
+
+describe("지을 수 있는 자리", () => {
+  it("강조되는 자리는 서버가 받아들이는 자리와 정확히 같다", async () => {
+    const { legalEdges, legalVertices } = await import("./engine");
+    let s = newGame(3, 4);
+    for (let i = 0; i < 6; i++) {
+      const who = s.players[s.current].id;
+      const accepted = ALL_VERTICES.filter((v) => applyAction(s, who, { type: "place-setup-service", vertex: v }, { rng: seededRng(1), now: 1 }).ok);
+      expect(legalVertices(s, who, "service").sort()).toEqual(accepted.sort());
+      s = playSetupStep(s);
+    }
+    const a = s.players[s.current].id;
+    s.phase = { kind: "main" };
+    s.hands[a] = hand({ code: 9, server: 9, spec: 9, coffee: 9, test: 9 });
+    const roadsOk = Object.keys(Object.fromEntries(
+      ALL_VERTICES.flatMap((v) => vertexEdges(v)).map((e) => [e, 1]),
+    )).filter((e) => applyAction(s, a, { type: "build-road", edge: e as EdgeId }, { rng: seededRng(1), now: 1 }).ok);
+    expect(legalEdges(s, a).sort()).toEqual(roadsOk.sort());
+    const platformsOk = ALL_VERTICES.filter((v) => applyAction(s, a, { type: "build-platform", vertex: v }, { rng: seededRng(1), now: 1 }).ok);
+    expect(legalVertices(s, a, "platform").sort()).toEqual(platformsOk.sort());
+  });
+});
