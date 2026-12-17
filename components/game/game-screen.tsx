@@ -165,22 +165,25 @@ function PlayersStrip({ state, me }: { state: PublicState; me: string }) {
           <li
             key={p.id}
             className={cn(
-              "flex items-center gap-2 rounded-lg border px-2 py-1.5 text-sm",
+              "flex flex-col gap-0.5 rounded-lg border px-2 py-1.5 text-sm",
               isTurn ? "border-primary bg-primary/10" : "border-border",
-              p.disconnected && "opacity-60",
             )}
           >
-            <span className="size-3 shrink-0 rounded-sm" style={{ background: playerColor(i) }} aria-hidden />
-            <span className="min-w-0 flex-1 truncate">
-              {p.nickname}
-              {p.id === me && <span className="text-muted-foreground"> (나)</span>}
+            <span className={cn("flex min-w-0 items-center gap-2", p.disconnected && "opacity-60")}>
+              <span className="size-3 shrink-0 rounded-sm" style={{ background: playerColor(i) }} aria-hidden />
+              <span className="min-w-0 flex-1 truncate">
+                {p.nickname}
+                {p.id === me && <span className="text-muted-foreground"> (나)</span>}
+              </span>
             </span>
-            {p.disconnected && <Badge variant="destructive">끊김</Badge>}
-            <span className="font-mono text-xs text-muted-foreground tabular-nums" aria-label={`손패 ${state.handCounts[p.id] ?? 0}장`}>
-              🃏{state.handCounts[p.id] ?? 0}
-            </span>
-            <span className="font-mono font-semibold tabular-nums" aria-label={`${score(joinState(state, {}), p.id)}점`}>
-              {score(joinState(state, {}), p.id)}점
+            <span className="flex items-center justify-end gap-2">
+              {p.disconnected && <Badge variant="destructive">끊김</Badge>}
+              <span className="font-mono text-xs text-muted-foreground tabular-nums" aria-label={`손패 ${state.handCounts[p.id] ?? 0}장`}>
+                🃏{state.handCounts[p.id] ?? 0}
+              </span>
+              <span className="font-mono font-semibold tabular-nums" aria-label={`${score(joinState(state, {}), p.id)}점`}>
+                {score(joinState(state, {}), p.id)}점
+              </span>
             </span>
           </li>
         );
