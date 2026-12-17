@@ -1,6 +1,6 @@
-# HEETAN 첫 한 판: 방 입장부터 v1.0 릴리즈까지
+# DUGONGDU 첫 한 판: 방 입장부터 v1.0 릴리즈까지
 
-팀 동료 3–4명이 각자 핸드폰 브라우저로 닉네임만 입력해 방에 모이고, HEETAN 한 판을 시작부터 누군가의 v1.0 릴리즈까지 끝까지 플레이할 수 있다.
+팀 동료 3–4명이 각자 핸드폰 브라우저로 닉네임만 입력해 방에 모이고, DUGONGDU 한 판을 시작부터 누군가의 v1.0 릴리즈까지 끝까지 플레이할 수 있다.
 
 ## 연결된 출처
 
@@ -157,5 +157,5 @@
 - 지표: 배포 후 v1.0 릴리즈까지 끝난 게임 수
 - 통과 기준: 1판 이상
 - 기간: 배포 후 14일
-- 측정: `docs/specs/heetan-first-playthrough/check-finished-games.ts`. Supabase에서 v1.0 릴리즈로 끝난 게임 수를 읽어 그 수와 PASS 또는 FAIL을 출력한다.
+- 측정: `docs/specs/dugongdu-first-playthrough/check-finished-games.ts`. Supabase에서 v1.0 릴리즈로 끝난 게임 수를 읽어 그 수와 PASS 또는 FAIL을 출력한다.
 - 미달 시: 동료들에게 끝까지 못 한 이유(시간, 접속 끊김, 조작 등)를 묻고, 그 결과로 다음 작업을 정한다.
