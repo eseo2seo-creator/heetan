@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { cryptoRng } from "@/lib/game/rng";
 import { DISCONNECT_MS, type Ctx, type GameState, type PlayerId, type ResourceCount } from "@/lib/game/types";
 import { joinState, splitState, type PublicState } from "@/lib/game/view";
+import { classifyAuthError } from "@/lib/server/auth-error";
 
 export class HttpError extends Error {
   constructor(
@@ -34,7 +35,16 @@ export async function requireUser(req: Request): Promise<string> {
   const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) throw new HttpError(401, "로그인 정보가 없습니다.");
   const { data, error } = await admin().auth.getUser(token);
-  if (error || !data.user) throw new HttpError(401, "로그인 정보가 올바르지 않습니다.");
+  if (error || !data.user) {
+    // Log the reason (never the token) so a deployment's logs say what went wrong.
+    const reason = { status: error?.status, code: error?.code, message: error?.message };
+    if (classifyAuthError(error) === "server-key") {
+      console.error("[auth] Supabase rejected SUPABASE_SECRET_KEY; check the server environment variable", reason);
+      throw new HttpError(500, "서버 설정에 문제가 있어 로그인을 확인하지 못했습니다. 방을 만든 사람에게 알려 주세요.");
+    }
+    console.warn("[auth] token rejected", reason);
+    throw new HttpError(401, "로그인 정보가 올바르지 않습니다.");
+  }
   return data.user.id;
 }
 
