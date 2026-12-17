@@ -24,12 +24,15 @@ export function GameScreen({
   state,
   me,
   hand,
+  clockOffset,
   act,
 }: {
   code: string;
   state: PublicState;
   me: string;
   hand: ResourceCount;
+  /** Server clock minus device clock (ms). Deadlines are server times. */
+  clockOffset: number;
   act: (action: Action) => Promise<boolean>;
 }) {
   const [mode, setMode] = useState<BuildMode>(null);
@@ -99,7 +102,7 @@ export function GameScreen({
         <h1 className="font-mono text-base font-bold">
           DUGONGDU <span className="text-muted-foreground">#{code}</span>
         </h1>
-        {phase.kind !== "finished" && <TurnTimer deadline={state.turnDeadline} />}
+        {phase.kind !== "finished" && <TurnTimer deadline={state.turnDeadline} clockOffset={clockOffset} />}
       </header>
 
       <PlayersStrip state={state} me={me} />
@@ -142,13 +145,13 @@ export function GameScreen({
   );
 }
 
-function TurnTimer({ deadline }: { deadline: number }) {
+function TurnTimer({ deadline, clockOffset }: { deadline: number; clockOffset: number }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(id);
   }, []);
-  const left = Math.max(0, Math.ceil((deadline - now) / 1000));
+  const left = Math.max(0, Math.ceil((deadline - (now + clockOffset)) / 1000));
   return (
     <Badge variant={left <= 15 ? "destructive" : "secondary"} className="font-mono tabular-nums" aria-label={`남은 시간 ${left}초`}>
       ⏱ {left}s

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ResourceCount } from "@/lib/game/types";
 import type { PublicState } from "@/lib/game/view";
+import { clockOffset, OFFSET_TOLERANCE_MS } from "./clock";
 import { api, ensureSession, supabase } from "./session";
 
 export type RoomInfo = {
@@ -22,13 +23,16 @@ export type RoomView = {
   room: RoomInfo | null;
   players: RoomPlayer[];
   hand: ResourceCount | null;
+  /** Server clock minus device clock (ms), measured on each heartbeat. */
+  clockOffset: number;
   reload: () => Promise<void>;
 };
 
 const TICK_MS = 5000;
 
 export function useRoom(code: string): RoomView {
-  const [view, setView] = useState<Omit<RoomView, "reload">>({
+  const [offset, setOffset] = useState(0);
+  const [view, setView] = useState<Omit<RoomView, "reload" | "clockOffset">>({
     loading: true,
     me: null,
     room: null,
@@ -99,7 +103,10 @@ export function useRoom(code: string): RoomView {
     if (!isMember) return;
     const tick = async () => {
       try {
-        await api(`/api/rooms/${code}/tick`);
+        const sentAt = Date.now();
+        const { serverNow } = await api<{ serverNow: number }>(`/api/rooms/${code}/tick`);
+        const measured = clockOffset(sentAt, Date.now(), serverNow);
+        setOffset((prev) => (Math.abs(measured - prev) > OFFSET_TOLERANCE_MS ? measured : prev));
       } catch {
         // transient; next tick retries
       }
@@ -120,5 +127,5 @@ export function useRoom(code: string): RoomView {
     };
   }, [isMember, code, reload]);
 
-  return { ...view, reload };
+  return { ...view, clockOffset: offset, reload };
 }

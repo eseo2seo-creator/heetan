@@ -44,7 +44,7 @@ export function RoomScreen({ code }: { code: string }) {
   }
   if (!view.room) return <JoinForm code={code} onJoined={reload} />;
   if (view.room.status === "lobby" || !view.room.state) return <Lobby view={view} />;
-  return <GameScreen code={code} state={view.room.state} me={view.me!} hand={view.hand ?? emptyHand()} act={act} />;
+  return <GameScreen code={code} state={view.room.state} me={view.me!} hand={view.hand ?? emptyHand()} clockOffset={view.clockOffset} act={act} />;
 }
 
 function JoinForm({ code, onJoined }: { code: string; onJoined: () => Promise<void> }) {
